@@ -5,6 +5,7 @@ import { websitesService } from '../../../api/services/websites.service';
 import type { ProcessedArticleDataDto } from '../../../api/types/article.dto';
 import { ArticleImagesPanel } from './ArticleImagesPanel';
 import { PreviewGuardModal, type PreviewPlaceholderWarning } from './PreviewGuardModal';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { Button } from '../../common/Button';
 import { Badge } from '../../common/Badge';
 import {
@@ -729,11 +730,13 @@ export const ArticleEditorScreen: React.FC = () => {
               {/* Tab 1: Visual Preview */}
               {activeTab === 'preview' && (
                 <div className="space-y-6 max-w-3xl mx-auto">
-                  {processedResult.featuredMediaUrl && (
+                  {resolveMediaUrl(processedResult.featuredMediaUrl) && (
                     <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 shadow-xs">
                       <img
-                        src={processedResult.featuredMediaUrl}
+                        src={resolveMediaUrl(processedResult.featuredMediaUrl)}
                         alt={processedResult.title}
+                        referrerPolicy="no-referrer"
+                        onError={e => { (e.currentTarget.parentElement as HTMLElement).style.display = 'none'; }}
                         className="w-full h-80 object-cover"
                       />
                     </div>

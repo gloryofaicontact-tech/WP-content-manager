@@ -5,6 +5,7 @@ import { websitesService } from '../../../api/services/websites.service';
 import type { ProcessedArticleDataDto } from '../../../api/types/article.dto';
 import { ArticleImagesPanel } from './ArticleImagesPanel';
 import { PreviewGuardModal, type PreviewPlaceholderWarning } from './PreviewGuardModal';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { Button } from '../../common/Button';
 import { Badge } from '../../common/Badge';
 import { Modal } from '../../common/Modal';
@@ -46,6 +47,11 @@ export const ArticleEditScreen: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const [copiedHtml, setCopiedHtml] = useState<boolean>(false);
+  const [heroImgError, setHeroImgError] = useState<boolean>(false);
+
+  useEffect(() => {
+    setHeroImgError(false);
+  }, [article?.featuredMediaUrl]);
 
   // Active Tab: 'preview' (default), 'edit', 'images', 'html'
   const [activeTab, setActiveTab] = useState<'preview' | 'edit' | 'images' | 'html'>('preview');
@@ -415,14 +421,18 @@ export const ArticleEditScreen: React.FC = () => {
         {/* Left Column: Primary Tab Content (8 cols on lg) */}
         <div className="lg:col-span-8 space-y-6">
           {/* ================= TAB 1: STRUCTURED PREVIEW ================= */}
-          {activeTab === 'preview' && (
+          {activeTab === 'preview' && (() => {
+            const heroMediaSrc = resolveMediaUrl(article.featuredMediaUrl);
+            return (
             <div className="space-y-6">
               {/* Featured Hero Banner */}
-              {article.featuredMediaUrl ? (
+              {heroMediaSrc && !heroImgError ? (
                 <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 group shadow-sm bg-slate-900">
                   <img
-                    src={article.featuredMediaUrl}
+                    src={heroMediaSrc}
                     alt={article.title}
+                    referrerPolicy="no-referrer"
+                    onError={() => setHeroImgError(true)}
                     className="w-full h-64 sm:h-80 lg:h-96 object-cover transition-transform duration-500 group-hover:scale-102"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/30 to-transparent flex flex-col justify-end p-5 sm:p-8">
@@ -450,7 +460,8 @@ export const ArticleEditScreen: React.FC = () => {
                 />
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ================= TAB 2: EDIT METADATA & CONTENT ================= */}
           {activeTab === 'edit' && (

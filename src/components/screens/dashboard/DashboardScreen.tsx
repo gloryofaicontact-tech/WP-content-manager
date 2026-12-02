@@ -68,9 +68,6 @@ export const DashboardScreen: React.FC = () => {
         }
       }
     }
-    if (art.publishedUrl || art.liveUrl || art.wpUrl) {
-      return true;
-    }
     return false;
   };
 

@@ -6,6 +6,7 @@ import { websitesService } from '../../../api/services/websites.service';
 import type { ProcessedArticleDataDto } from '../../../api/types/article.dto';
 import { ArticleImagesPanel } from './ArticleImagesPanel';
 import { PreviewGuardModal, type PreviewPlaceholderWarning } from './PreviewGuardModal';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { useApp } from '../../../context/AppContext';
 import { useArticles } from '../../../context/ArticleContext';
 import {
@@ -408,11 +409,13 @@ export const WebsiteArticleEditModal: React.FC<WebsiteArticleEditModalProps> = (
           {activeTab === 'preview' && (
             <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
               {/* Featured Hero Banner */}
-              {article.featuredMediaUrl ? (
+              {resolveMediaUrl(article.featuredMediaUrl) ? (
                 <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 group shadow-xs bg-slate-900">
                   <img
-                    src={article.featuredMediaUrl}
+                    src={resolveMediaUrl(article.featuredMediaUrl)}
                     alt={article.title}
+                    referrerPolicy="no-referrer"
+                    onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                     className="w-full h-56 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-102"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent flex flex-col justify-end p-4 sm:p-6">

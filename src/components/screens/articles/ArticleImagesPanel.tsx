@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { websitesService } from '../../../api/services/websites.service';
 import type { ProcessedArticleImageItemDto } from '../../../api/types/article.dto';
 import { useApp } from '../../../context/AppContext';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { Badge } from '../../common/Badge';
 import { Button } from '../../common/Button';
 import {
@@ -39,16 +40,22 @@ export const ArticleImagesPanel: React.FC<ArticleImagesPanelProps> = ({
   const [searchingId, setSearchingId] = useState<string | null>(null);
   const [selectingKey, setSelectingKey] = useState<string | null>(null);
   const [searchQueries, setSearchQueries] = useState<Record<string, string>>({});
+  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const handleUploadFile = async (placeholderId: string, file?: File | null) => {
     if (!file) return;
+    const localBlobUrl = URL.createObjectURL(file);
+    setLocalPreviews(prev => ({ ...prev, [placeholderId]: localBlobUrl }));
+    setFailedImages(prev => ({ ...prev, [placeholderId]: false }));
     setUploadingId(placeholderId);
     try {
       const res = await websitesService.uploadArticleMedia(websiteId, articleId, file, placeholderId);
+      const resolvedMediaUrl = resolveMediaUrl(res.mediaUrl) || localBlobUrl;
       onUpdated({
         images: res.images,
-        featuredMediaUrl: placeholderId === 'featured_hero' ? res.mediaUrl : undefined,
+        featuredMediaUrl: placeholderId === 'featured_hero' ? resolvedMediaUrl : undefined,
         reloadDetail: true,
       });
       addToast({
@@ -137,16 +144,19 @@ export const ArticleImagesPanel: React.FC<ArticleImagesPanelProps> = ({
   };
 
   if (!images || images.length === 0) {
-    if (featuredMediaUrl) {
+    const resolvedHeroUrl = resolveMediaUrl(featuredMediaUrl) || localPreviews['featured_hero'];
+    if (resolvedHeroUrl && !failedImages['featured_hero']) {
       return (
         <div className="max-w-md mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800">
           <img
-            src={featuredMediaUrl}
+            src={resolvedHeroUrl}
             alt={articleTitle || 'Featured media'}
+            referrerPolicy="no-referrer"
+            onError={() => setFailedImages(prev => ({ ...prev, featured_hero: true }))}
             className="w-full h-64 object-cover"
           />
           <div className="p-3 bg-slate-50 dark:bg-zinc-950 text-xs font-mono text-slate-500 break-all">
-            Featured Hero Image URL: {featuredMediaUrl}
+            Featured Hero Image URL: {resolvedHeroUrl}
           </div>
         </div>
       );
@@ -231,13 +241,26 @@ export const ArticleImagesPanel: React.FC<ArticleImagesPanelProps> = ({
             </div>
 
             {/* Active Selection Card */}
-            {imgGroup.selectedAsset && (
-              <div className="flex flex-col sm:flex-row gap-4 p-3 rounded-xl bg-white dark:bg-zinc-900 border border-violet-200 dark:border-violet-900/60 shadow-xs">
-                <img
-                  src={imgGroup.selectedAsset.previewUrl}
-                  alt={imgGroup.selectedAsset.title}
-                  className="w-full sm:w-48 h-32 object-cover rounded-lg shrink-0"
-                />
+            {imgGroup.selectedAsset && (() => {
+              const activeSrc = failedImages[pid]
+                ? localPreviews[pid]
+                : (resolveMediaUrl(imgGroup.selectedAsset.previewUrl) || localPreviews[pid]);
+              return (
+              <div className="flex flex-col sm:flex-row gap-4 p-3 rounded-xl bg-white dark:bg-zinc-900 border border-blue-200 dark:border-blue-900/60 shadow-xs">
+                {activeSrc ? (
+                  <img
+                    src={activeSrc}
+                    alt={imgGroup.selectedAsset.title}
+                    referrerPolicy="no-referrer"
+                    onError={() => setFailedImages(prev => ({ ...prev, [pid]: true }))}
+                    className="w-full sm:w-48 h-32 object-cover rounded-lg shrink-0"
+                  />
+                ) : (
+                  <div className="w-full sm:w-48 h-32 rounded-lg shrink-0 bg-slate-100 dark:bg-zinc-800 flex flex-col items-center justify-center text-slate-400 gap-1">
+                    <ImageIcon className="w-6 h-6" />
+                    <span className="text-[10px] font-medium">Preview unavailable</span>
+                  </div>
+                )}
                 <div className="flex flex-col justify-between py-1 min-w-0 flex-1 gap-2">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
@@ -309,7 +332,8 @@ export const ArticleImagesPanel: React.FC<ArticleImagesPanelProps> = ({
                   </div>
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* Alternative Options Grid */}
             {imgGroup.alternativeOptions && imgGroup.alternativeOptions.length > 0 && (
@@ -327,8 +351,9 @@ export const ArticleImagesPanel: React.FC<ArticleImagesPanelProps> = ({
                         className="group p-2 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-violet-500 cursor-pointer transition-all shadow-2xs"
                       >
                         <img
-                          src={alt.previewUrl}
+                          src={resolveMediaUrl(alt.previewUrl)}
                           alt={alt.title}
+                          referrerPolicy="no-referrer"
                           className="w-full h-24 object-cover rounded-lg mb-2 group-hover:opacity-90"
                         />
                         <p className="text-[11px] font-semibold text-slate-800 dark:text-zinc-200 line-clamp-1">

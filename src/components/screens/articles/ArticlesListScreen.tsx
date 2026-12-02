@@ -98,11 +98,6 @@ export const ArticlesListScreen: React.FC = () => {
       }
     }
 
-    // 3. Live preview URL check
-    if (art.publishedUrl || art.liveUrl) {
-      return true;
-    }
-
     return false;
   };
 
